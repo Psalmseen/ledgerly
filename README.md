@@ -2,7 +2,7 @@
 
 A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-> Status: **Phase 0, Foundation.** See the roadmap below.
+> Status: **Phase 1, auth and organizations.** See the roadmap below.
 
 ## Stack
 
@@ -28,6 +28,20 @@ pnpm dev                    # http://localhost:3000, health check at /api/health
 ```
 
 Add shadcn/ui components as needed, for example `pnpm dlx shadcn@latest add button card`.
+
+## Roles
+
+| Action                            | Owner | Admin | Manager | Staff |
+| --------------------------------- | :---: | :---: | :-----: | :---: |
+| Customers and orders              |  Yes  |  Yes  |   Yes   |  Yes  |
+| Products and stock                |  Yes  |  Yes  |   Yes   |  No   |
+| Invoices and payments             |  Yes  |  Yes  |   Yes   |  No   |
+| Invite members, change roles      |  Yes  |  Yes  |   No    |  No   |
+| Organization settings, delete org |  Yes  |  No   |   No    |  No   |
+
+Roles live in `src/lib/permissions.ts`. Every org-scoped page goes through `requireMembership()` and every mutation through `orgAction()` (`src/lib/safe-action.ts`), which check sign-in, membership of the org in the URL, role and input before running.
+
+GitHub sign-in turns on when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Callback URL: `<BETTER_AUTH_URL>/api/auth/callback/github`.
 
 ## Scripts
 
@@ -56,7 +70,7 @@ tests/           unit, integration, e2e
 ## Roadmap
 
 - [ ] Phase 0: Foundation (tooling, database, CI). Code done, Vercel deploy pending
-- [ ] Phase 1: Auth, organizations and roles
+- [x] Phase 1: Auth, organizations and roles
 - [ ] Phase 2: Customers and products
 - [ ] Phase 3: Orders, invoices and payments
 - [ ] Phase 4: Dashboard KPIs and staff
