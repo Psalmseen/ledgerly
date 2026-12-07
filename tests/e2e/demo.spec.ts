@@ -21,3 +21,33 @@ test("demo: one click into a read-only dashboard full of data", async ({ page })
   ).toBeVisible();
   await expect(page).toHaveURL(/\/customers\/new$/);
 });
+
+test("demo: Cmd+K search, dark mode and the mobile menu", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /demo/i }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  // Retry until the page has hydrated and the shortcut is listening.
+  await expect(async () => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.getByRole("combobox", { name: "Search" })).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type("overdue");
+  await expect(page.getByRole("option", { name: "Overdue invoices" })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/demo\/invoices\?status=overdue$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Products" }).click();
+  await expect(page).toHaveURL(/\/demo\/products$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const api = await page.request.get("/api/v1/orgs/demo/products?sort=-stock");
+  expect(api.status()).toBe(200);
+  expect((await api.json()).meta.total).toBeGreaterThan(0);
+});

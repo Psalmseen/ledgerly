@@ -14,41 +14,29 @@ import { useParams, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "", label: "Overview", icon: LayoutDashboard, ready: true },
-  { href: "/customers", label: "Customers", icon: Users, ready: true },
-  { href: "/products", label: "Products", icon: Boxes, ready: true },
-  { href: "/orders", label: "Orders", icon: ShoppingCart, ready: true },
-  { href: "/invoices", label: "Invoices", icon: FileText, ready: true },
-  { href: "/staff", label: "Staff", icon: UserCog, ready: true },
-  { href: "/settings", label: "Settings", icon: Settings, ready: true },
+  { href: "", label: "Overview", icon: LayoutDashboard },
+  { href: "/customers", label: "Customers", icon: Users },
+  { href: "/products", label: "Products", icon: Boxes },
+  { href: "/orders", label: "Orders", icon: ShoppingCart },
+  { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/staff", label: "Staff", icon: UserCog },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function SidebarNav() {
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { orgSlug } = useParams<{ orgSlug: string }>();
   const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-1">
-      {items.map(({ href, label, icon: Icon, ready }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const full = `/${orgSlug}${href}`;
         const active = href === "" ? pathname === full : pathname.startsWith(full);
-        if (!ready) {
-          return (
-            <span
-              key={label}
-              className="text-muted-foreground/60 flex items-center gap-3 rounded-md px-3 py-2 text-sm"
-              title="Coming in a later phase"
-            >
-              <Icon className="size-4" aria-hidden />
-              {label}
-              <span className="ml-auto text-[10px] tracking-wide uppercase">Soon</span>
-            </span>
-          );
-        }
         return (
           <Link
             key={label}
             href={full}
+            onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",

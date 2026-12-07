@@ -24,7 +24,7 @@ async function lockOrder(tx: Tx, ctx: OrgContext, orderId: string) {
     .from(salesOrder)
     .where(and(eq(salesOrder.id, orderId), eq(salesOrder.organizationId, ctx.org.id)))
     .for("update");
-  if (!order) throw new ActionError("Order not found.");
+  if (!order) throw new ActionError("Order not found.", "not_found");
   return order;
 }
 

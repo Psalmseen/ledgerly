@@ -43,6 +43,17 @@ export default function Home() {
           </li>
         ))}
       </ul>
+      <footer className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/docs/api" className="hover:text-foreground underline-offset-4 hover:underline">
+          API reference
+        </Link>
+        <a
+          href="https://github.com/Psalmseen/ledgerly"
+          className="hover:text-foreground underline-offset-4 hover:underline"
+        >
+          Source on GitHub
+        </a>
+      </footer>
     </main>
   );
 }

@@ -11,7 +11,7 @@ export function UserMenu({ name, role }: { name: string; role: string }) {
   const [pending, startTransition] = useTransition();
   return (
     <div className="flex items-center gap-3">
-      <div className="text-right text-sm leading-tight">
+      <div className="hidden text-right text-sm leading-tight sm:block">
         <div className="font-medium">{name}</div>
         <div className="text-muted-foreground text-xs capitalize">{role}</div>
       </div>

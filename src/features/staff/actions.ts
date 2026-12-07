@@ -23,7 +23,7 @@ export const updateMemberRole = orgAction(
   { schema: updateRoleSchema, permission: { member: ["update"] } },
   async ({ memberId, role }, ctx) => {
     const target = await getMemberInOrg(memberId, ctx.org.id);
-    if (!target) throw new ActionError("Member not found.");
+    if (!target) throw new ActionError("Member not found.", "not_found");
     if (target.userId === ctx.user.id) throw new ActionError("You can't change your own role.");
     if (target.role === "owner") throw new ActionError("The owner's role can't be changed.");
     await auth.api.updateMemberRole({
@@ -38,7 +38,7 @@ export const removeMember = orgAction(
   { schema: memberIdSchema, permission: { member: ["delete"] } },
   async ({ memberId }, ctx) => {
     const target = await getMemberInOrg(memberId, ctx.org.id);
-    if (!target) throw new ActionError("Member not found.");
+    if (!target) throw new ActionError("Member not found.", "not_found");
     if (target.role === "owner") throw new ActionError("The owner can't be removed.");
     await auth.api.removeMember({
       headers: await headers(),
