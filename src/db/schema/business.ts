@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   index,
   integer,
@@ -12,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth";
 import { timestamps } from "./columns";
+import { salesOrder } from "./sales";
 
 const id = () =>
   text()
@@ -89,6 +91,7 @@ export const stockReason = pgEnum("stock_reason", [
   "damage",
   "sale",
   "return",
+  "cancellation",
 ]);
 
 /** Append-only ledger; product.stock_qty is updated in the same transaction. */
@@ -103,7 +106,7 @@ export const stockMovement = pgTable(
     qtyDelta: integer().notNull(),
     reason: stockReason().notNull(),
     note: text(),
-    orderId: text(), // FK added with the order table in Phase 3
+    orderId: text().references((): AnyPgColumn => salesOrder.id),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamps.createdAt,
   },

@@ -2,7 +2,7 @@
 
 A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-> Status: **Phase 2, customers and products.** See the roadmap below.
+> Status: **Phase 3, orders, invoices and payments.** See the roadmap below.
 
 ## Stack
 
@@ -43,6 +43,14 @@ Roles live in `src/lib/permissions.ts`. Every org-scoped page goes through `requ
 
 GitHub sign-in turns on when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Callback URL: `<BETTER_AUTH_URL>/api/auth/callback/github`.
 
+## How a sale flows
+
+1. **Draft order**: pick a customer and products. Prices are copied onto the order lines, so editing a product later doesn't change past orders.
+2. **Confirm**: product rows are locked in a fixed order, stock is checked for every line, then deducted with `sale` entries in the stock ledger. Any shortage aborts the whole order.
+3. **Invoice**: one live invoice per order, numbered per organization (`INV-0001`…) from a locked counter, due after the org's payment terms.
+4. **Payments**: partial payments are allowed and overpayment is refused. The invoice becomes paid when the balance hits zero. "Overdue" and "partially paid" are worked out when read, so no cron job is needed.
+5. **Cancel / void**: voiding needs an invoice with no payments; cancelling a confirmed order returns its stock with `cancellation` ledger entries.
+
 ## Scripts
 
 | Script                            | What it does                    |
@@ -72,6 +80,6 @@ tests/           unit, integration, e2e
 - [ ] Phase 0: Foundation (tooling, database, CI). Code done, Vercel deploy pending
 - [x] Phase 1: Auth, organizations and roles
 - [x] Phase 2: Customers and products
-- [ ] Phase 3: Orders, invoices and payments
+- [x] Phase 3: Orders, invoices and payments
 - [ ] Phase 4: Dashboard KPIs and staff
 - [ ] Phase 5: Polish, API docs and demo
