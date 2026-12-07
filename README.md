@@ -2,7 +2,7 @@
 
 A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-> Status: **Phase 1, auth and organizations.** See the roadmap below.
+> Status: **Phase 2, customers and products.** See the roadmap below.
 
 ## Stack
 
@@ -71,7 +71,7 @@ tests/           unit, integration, e2e
 
 - [ ] Phase 0: Foundation (tooling, database, CI). Code done, Vercel deploy pending
 - [x] Phase 1: Auth, organizations and roles
-- [ ] Phase 2: Customers and products
+- [x] Phase 2: Customers and products
 - [ ] Phase 3: Orders, invoices and payments
 - [ ] Phase 4: Dashboard KPIs and staff
 - [ ] Phase 5: Polish, API docs and demo

@@ -2,3 +2,5 @@
 node_modules
 drizzle
 pnpm-lock.yaml
+test-results
+playwright-report

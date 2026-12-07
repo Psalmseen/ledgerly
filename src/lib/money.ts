@@ -13,3 +13,17 @@ export function formatMoney(cents: number, currency = "USD", locale = "en-US"): 
 export function taxCents(subtotalCents: number, rateBps: number): number {
   return Math.round((subtotalCents * rateBps) / 10_000);
 }
+
+/** Zod-friendly parser for a money string typed in a form ("1,299.50" -> 129950). */
+export function parseMoneyInput(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? toCents(value) : undefined;
+  if (typeof value !== "string") return undefined;
+  const cleaned = value.replace(/[,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return undefined;
+  return toCents(Number(cleaned));
+}
+
+/** Cents back to a plain form value ("1299.50"). */
+export function centsToInput(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
