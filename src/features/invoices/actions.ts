@@ -27,7 +27,7 @@ async function lockInvoice(tx: Tx, ctx: OrgContext, invoiceId: string) {
     .from(invoice)
     .where(and(eq(invoice.id, invoiceId), eq(invoice.organizationId, ctx.org.id)))
     .for("update");
-  if (!row) throw new ActionError("Invoice not found.");
+  if (!row) throw new ActionError("Invoice not found.", "not_found");
   return row;
 }
 
@@ -40,7 +40,7 @@ export const createInvoiceFromOrder = orgAction(
         .from(salesOrder)
         .where(and(eq(salesOrder.id, orderId), eq(salesOrder.organizationId, ctx.org.id)))
         .for("update");
-      if (!order) throw new ActionError("Order not found.");
+      if (!order) throw new ActionError("Order not found.", "not_found");
       if (order.status !== "confirmed" && order.status !== "fulfilled") {
         throw new ActionError("Confirm the order before invoicing it.");
       }

@@ -76,7 +76,7 @@ export const updateProduct = orgAction(
         .from(product)
         .where(and(eq(product.id, id), eq(product.organizationId, ctx.org.id)))
         .for("update");
-      if (!before) throw new ActionError("Product not found.");
+      if (!before) throw new ActionError("Product not found.", "not_found");
       const next = {
         name: input.name,
         sku: input.sku,
@@ -115,7 +115,7 @@ export const setProductArchived = orgAction(
         .set({ archivedAt: archived ? new Date() : null })
         .where(and(eq(product.id, id), eq(product.organizationId, ctx.org.id)))
         .returning({ name: product.name });
-      if (!row) throw new ActionError("Product not found.");
+      if (!row) throw new ActionError("Product not found.", "not_found");
       await logActivity(tx, {
         organizationId: ctx.org.id,
         actorId: ctx.user.id,
@@ -143,7 +143,7 @@ export const adjustStock = orgAction(
         .from(product)
         .where(and(eq(product.id, productId), eq(product.organizationId, ctx.org.id)))
         .for("update");
-      if (!current) throw new ActionError("Product not found.");
+      if (!current) throw new ActionError("Product not found.", "not_found");
       const next = current.stockQty + qtyDelta;
       if (next < 0) {
         throw new ActionError(`Only ${current.stockQty} in stock; can't remove ${-qtyDelta}.`);

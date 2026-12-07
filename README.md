@@ -2,20 +2,34 @@
 
 A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-> Status: **Phase 4, dashboard, settings and a one-click demo.** See the roadmap below.
+![Ledgerly dashboard with KPI tiles, a 12-month cash chart and top customers](docs/screenshots/dashboard-light.png)
+
+| Invoices in dark mode                                            | Mobile                                               |
+| ---------------------------------------------------------------- | ---------------------------------------------------- |
+| ![Invoice list in dark mode](docs/screenshots/invoices-dark.png) | ![Dashboard on a phone](docs/screenshots/mobile.png) |
+
+## Highlights
+
+- **Multi-tenant from the start.** Every query is scoped by organization, every URL carries the org slug, and membership is checked on every page, action and API call. Tests prove one tenant can't reach another's data.
+- **Money and stock that add up.** Integer cents everywhere; confirming an order locks product rows in a fixed order so two sales can't oversell the last item; every stock change is a ledger entry.
+- **Gap-free invoice numbers** per organization from a locked counter, with overdue and partially paid worked out at read time.
+- **Roles** (owner, admin, manager, staff) enforced in one place for pages, server actions and the REST API.
+- **Audit trail.** Every change is logged with a field-by-field diff.
+- **Read-only demo** with a year of realistic data, one click from the landing page.
+- **Polish:** dark mode, ⌘K search, mobile navigation, PDF invoices, empty, loading and error states.
 
 ## Stack
 
-| Layer      | Choice                                                       |
-| ---------- | ------------------------------------------------------------ |
-| Framework  | Next.js 16 (App Router), React 19, TypeScript strict         |
-| Database   | PostgreSQL 17 (Neon in production, Docker locally)           |
-| ORM        | Drizzle ORM + drizzle-kit migrations                         |
-| Auth       | Better Auth with the organization plugin (Phase 1)           |
-| UI         | Tailwind CSS v4, shadcn/ui, lucide icons                     |
-| Validation | Zod, env vars validated with `@t3-oss/env-nextjs`            |
-| Testing    | Vitest (unit, integration), Playwright (end-to-end, Phase 2) |
-| CI/CD      | GitHub Actions, Vercel                                       |
+| Layer      | Choice                                               |
+| ---------- | ---------------------------------------------------- |
+| Framework  | Next.js 16 (App Router), React 19, TypeScript strict |
+| Database   | PostgreSQL 17 (Neon in production, Docker locally)   |
+| ORM        | Drizzle ORM + drizzle-kit migrations                 |
+| Auth       | Better Auth with the organization plugin             |
+| UI         | Tailwind CSS v4, shadcn/ui, lucide icons             |
+| Validation | Zod, env vars validated with `@t3-oss/env-nextjs`    |
+| Testing    | Vitest (unit, integration), Playwright (end-to-end)  |
+| CI/CD      | GitHub Actions, Vercel                               |
 
 ## Getting started
 
@@ -74,6 +88,26 @@ GitHub sign-in turns on when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are s
 | `pnpm db:studio`                  | Browse the database             |
 | `pnpm db:seed`                    | Load the demo business          |
 
+## Architecture
+
+```
+Browser ──► Next.js App Router (one deployment)
+              ├─ Server Components  ── read via features/*/queries.ts ──┐
+              ├─ Server actions     ── orgAction(): session → membership │
+              │                        → demo guard → role → Zod        ├─► Drizzle ─► PostgreSQL
+              ├─ /api/v1 handlers   ── same actions and queries ────────┤
+              └─ /api/auth/*        ── Better Auth (sessions, orgs) ────┘
+```
+
+- **One code path per rule.** The REST API calls the same server actions as the forms, so role checks, validation, locking and the activity log can't drift apart.
+- **Lists are URL state.** Search, filters, sort and page live in the query string and are rendered on the server, so every view is linkable and the back button works.
+- **Feature folders.** Each module (`src/features/orders`, …) owns its queries, actions, schemas and components; `src/app` holds routes only.
+- **Errors are values.** Actions return `{ ok, data }` or `{ ok: false, code, error, fieldErrors }`; the API maps `code` to an HTTP status.
+
+## REST API
+
+JSON under `/api/v1/orgs/:orgSlug` for customers, products (plus stock adjustments), orders (confirm, fulfil, cancel), invoices (payments, void) and search. Responses are `{ data, meta? }` or `{ error: { code, message, fields? } }`. The full reference is at **`/docs/api`** in the running app.
+
 ## Project structure
 
 ```
@@ -89,9 +123,15 @@ tests/           unit, integration, e2e
 
 ## Roadmap
 
-- [ ] Phase 0: Foundation (tooling, database, CI). Code done, Vercel deploy pending
+- [x] Phase 0: Foundation (tooling, database, CI)
 - [x] Phase 1: Auth, organizations and roles
 - [x] Phase 2: Customers and products
 - [x] Phase 3: Orders, invoices and payments
 - [x] Phase 4: Dashboard KPIs, settings and demo
-- [ ] Phase 5: Polish, API docs and demo
+- [x] Phase 5: REST API and docs, dark mode, ⌘K search, mobile nav, error pages
+
+## Deploying
+
+1. Create a Neon database and copy its connection string.
+2. Import the repo into Vercel and set `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `BETTER_AUTH_URL` (your site URL) and, for the demo, `DEMO_PASSWORD`.
+3. From your machine, with `DATABASE_URL` pointing at Neon: `pnpm db:migrate && pnpm db:seed`.

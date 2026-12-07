@@ -64,7 +64,7 @@ export const updateCustomer = orgAction(
         .from(customer)
         .where(and(eq(customer.id, id), eq(customer.organizationId, ctx.org.id)))
         .for("update");
-      if (!before) throw new ActionError("Customer not found.");
+      if (!before) throw new ActionError("Customer not found.", "not_found");
       const next = toRow(input);
       const diff = diffRecords(before, next, [
         "name",
@@ -104,7 +104,7 @@ export const setCustomerArchived = orgAction(
         .set({ archivedAt: archived ? new Date() : null })
         .where(and(eq(customer.id, id), eq(customer.organizationId, ctx.org.id)))
         .returning({ name: customer.name });
-      if (!row) throw new ActionError("Customer not found.");
+      if (!row) throw new ActionError("Customer not found.", "not_found");
       await logActivity(tx, {
         organizationId: ctx.org.id,
         actorId: ctx.user.id,

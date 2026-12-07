@@ -14,7 +14,7 @@ export const optionalText = (max = 500) =>
 export const moneyField = (label: string) =>
   z.union([z.string(), z.number()]).transform((v, ctx) => {
     const cents = parseMoneyInput(v);
-    if (cents === undefined) {
+    if (cents === undefined || cents < 0) {
       ctx.addIssue({ code: "custom", message: `${label} must be an amount like 12.50` });
       return z.NEVER;
     }

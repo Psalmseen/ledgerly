@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { CommandMenu } from "@/components/layout/command-menu";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { OrgSwitcher } from "@/components/layout/org-switcher";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { listUserOrganizations } from "@/features/organizations/queries";
 import { isDemoUser } from "@/lib/demo";
@@ -29,11 +32,11 @@ async function OrgShell({
         <SidebarNav />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between gap-4 border-b px-6">
-          <div className="md:hidden">
-            <OrgSwitcher current={orgSlug} orgs={orgs} />
-          </div>
-          <div className="ml-auto">
+        <header className="flex h-14 items-center gap-2 border-b px-4 md:px-6">
+          <MobileNav orgSlug={orgSlug} orgs={orgs} />
+          <CommandMenu orgSlug={orgSlug} />
+          <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <UserMenu name={user.name} role={role} />
           </div>
         </header>
@@ -46,7 +49,7 @@ async function OrgShell({
             to make changes.
           </div>
         )}
-        <main className="flex-1 space-y-6 p-6">{children}</main>
+        <main className="flex-1 space-y-6 p-4 md:p-6">{children}</main>
       </div>
     </div>
   );
