@@ -20,3 +20,20 @@ describe("money", () => {
     expect(formatMoney(123_456, "USD")).toBe("$1,234.56");
   });
 });
+
+describe("parseMoneyInput", async () => {
+  const { parseMoneyInput, centsToInput } = await import("@/lib/money");
+  it("parses typed amounts", () => {
+    expect(parseMoneyInput("1,299.50")).toBe(129950);
+    expect(parseMoneyInput("7")).toBe(700);
+    expect(parseMoneyInput(" 0.1 ")).toBe(10);
+  });
+  it("rejects junk and extra decimals", () => {
+    expect(parseMoneyInput("12.345")).toBeUndefined();
+    expect(parseMoneyInput("-5")).toBeUndefined();
+    expect(parseMoneyInput("abc")).toBeUndefined();
+  });
+  it("round-trips", () => {
+    expect(centsToInput(129950)).toBe("1299.50");
+  });
+});
