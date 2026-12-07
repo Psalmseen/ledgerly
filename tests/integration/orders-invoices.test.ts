@@ -162,6 +162,23 @@ describe("orders", () => {
     expect(await stockOf(teaId)).toBe(1);
   });
 
+  it("fulfils confirmed orders only, and fulfilled orders can't be cancelled", async () => {
+    as(owner);
+    const { id } = ok(
+      await createOrder(shop.slug, { customerId, lines: [{ productId: mugId, quantity: 1 }] }),
+    );
+    expect(await fulfilOrder(shop.slug, { orderId: id })).toMatchObject({ ok: false });
+    ok(await confirmOrder(shop.slug, { orderId: id }));
+    ok(await fulfilOrder(shop.slug, { orderId: id }));
+    expect(await cancelOrder(shop.slug, { orderId: id })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/Fulfilled/),
+    });
+    expect(await stockOf(mugId)).toBe(9);
+    // put it back for the next tests
+    await db.update(product).set({ stockQty: 10 }).where(eq(product.id, mugId));
+  });
+
   it("confirm deducts stock with ledger entries; cancel returns it", async () => {
     as(owner);
     const { id } = ok(

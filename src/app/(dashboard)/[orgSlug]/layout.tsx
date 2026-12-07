@@ -4,6 +4,7 @@ import { OrgSwitcher } from "@/components/layout/org-switcher";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { listUserOrganizations } from "@/features/organizations/queries";
+import { isDemoUser } from "@/lib/demo";
 import { requireMembership } from "@/lib/session";
 
 /** Checks membership before anything org-scoped renders, then draws the chrome. */
@@ -36,6 +37,15 @@ async function OrgShell({
             <UserMenu name={user.name} role={role} />
           </div>
         </header>
+        {isDemoUser(user) && (
+          <div className="border-b bg-amber-50 px-6 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            You&apos;re exploring a read-only demo with a year of sample data.{" "}
+            <Link href="/sign-up" className="font-medium underline underline-offset-4">
+              Create your own account
+            </Link>{" "}
+            to make changes.
+          </div>
+        )}
         <main className="flex-1 space-y-6 p-6">{children}</main>
       </div>
     </div>

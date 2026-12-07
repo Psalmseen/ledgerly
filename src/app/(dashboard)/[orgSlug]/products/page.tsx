@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { StockBadge } from "@/features/products/components/stock-badge";
 import { listProducts } from "@/features/products/queries";
 import { productSortable } from "@/features/products/schemas";
+import { getOrgSettings } from "@/features/settings/queries";
 import { parseListParams } from "@/lib/list-params";
 import { formatMoney } from "@/lib/money";
 import { can } from "@/lib/permissions";
@@ -33,7 +34,10 @@ async function ProductTable({
   const { org } = await requireMembership(orgSlug);
   const list = parseListParams(sp, productSortable, "name");
   const lowStock = sp.lowStock === "1";
-  const { rows, total } = await listProducts(org.id, { ...list, lowStock });
+  const [{ rows, total }, settings] = await Promise.all([
+    listProducts(org.id, { ...list, lowStock }),
+    getOrgSettings(org.id),
+  ]);
   const pathname = `/${orgSlug}/products`;
   const sortProps = { pathname, searchParams: sp, sort: list.sort };
 
@@ -101,7 +105,9 @@ async function ProductTable({
                   <td className="text-muted-foreground hidden px-4 py-3 font-mono text-xs md:table-cell">
                     {p.sku}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatMoney(p.priceCents)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {formatMoney(p.priceCents, settings.currency)}
+                  </td>
                   <td className="px-4 py-3 text-right">
                     <span className="inline-flex items-center gap-2">
                       <StockBadge qty={p.stockQty} threshold={p.lowStockThreshold} />

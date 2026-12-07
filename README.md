@@ -2,7 +2,7 @@
 
 A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-> Status: **Phase 3, orders, invoices and payments.** See the roadmap below.
+> Status: **Phase 4, dashboard, settings and a one-click demo.** See the roadmap below.
 
 ## Stack
 
@@ -24,10 +24,21 @@ pnpm install
 cp .env.example .env
 docker compose up -d        # or put a Neon connection string in .env
 pnpm db:migrate
+pnpm db:seed                # optional: demo business with a year of data
 pnpm dev                    # http://localhost:3000, health check at /api/health
 ```
 
 Add shadcn/ui components as needed, for example `pnpm dlx shadcn@latest add button card`.
+
+## Demo
+
+`pnpm db:seed` creates **Northwind Supplies** (`/demo`): four team members, 48 customers, 28 products and about a year of orders, invoices and payments, with a few overdue invoices and low-stock items so every dashboard panel has something to say. It is safe to re-run.
+
+Set `DEMO_PASSWORD` and the landing page shows a **Try the demo** button that signs visitors in as the demo owner. That account is read-only: server actions and Better Auth endpoints refuse its writes, and a banner says so.
+
+## Dashboard
+
+The overview shows cash received this month against the same point last month, money outstanding and overdue, low stock, cash per month for the last 12 months, orders this month by status, top products and customers over 90 days, items running low and recent activity. Owners set the currency, tax rate, invoice prefix and payment terms under **Settings**.
 
 ## Roles
 
@@ -61,6 +72,7 @@ GitHub sign-in turns on when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are s
 | `pnpm test`                       | Vitest                          |
 | `pnpm db:generate` / `db:migrate` | Create and apply SQL migrations |
 | `pnpm db:studio`                  | Browse the database             |
+| `pnpm db:seed`                    | Load the demo business          |
 
 ## Project structure
 
@@ -81,5 +93,5 @@ tests/           unit, integration, e2e
 - [x] Phase 1: Auth, organizations and roles
 - [x] Phase 2: Customers and products
 - [x] Phase 3: Orders, invoices and payments
-- [ ] Phase 4: Dashboard KPIs and staff
+- [x] Phase 4: Dashboard KPIs, settings and demo
 - [ ] Phase 5: Polish, API docs and demo

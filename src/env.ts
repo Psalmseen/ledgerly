@@ -9,6 +9,8 @@ export const env = createEnv({
     BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    DEMO_EMAIL: z.email().default("demo@ledgerly.app"),
+    DEMO_PASSWORD: z.string().min(8).optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
   client: {},
