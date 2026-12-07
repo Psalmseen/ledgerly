@@ -13,6 +13,7 @@ import { ProductForm } from "@/features/products/components/product-form";
 import { StockAdjustForm } from "@/features/products/components/stock-adjust-form";
 import { StockBadge } from "@/features/products/components/stock-badge";
 import { getProduct, listStockMovements } from "@/features/products/queries";
+import { getOrgSettings } from "@/features/settings/queries";
 import { centsToInput, formatMoney } from "@/lib/money";
 import { can } from "@/lib/permissions";
 import { requireMembership } from "@/lib/session";
@@ -31,9 +32,10 @@ async function Product({ params }: { params: Promise<{ orgSlug: string; id: stri
   const { org, role } = await requireMembership(orgSlug);
   const product = await getProduct(org.id, id);
   if (!product) notFound();
-  const [movements, activity] = await Promise.all([
+  const [movements, activity, settings] = await Promise.all([
     listStockMovements(org.id, id),
     listEntityActivity(org.id, "product", id),
+    getOrgSettings(org.id),
   ]);
   const archived = Boolean(product.archivedAt);
   const margin =
@@ -67,7 +69,7 @@ async function Product({ params }: { params: Promise<{ orgSlug: string; id: stri
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           ["In stock", String(product.stockQty)],
-          ["Price", formatMoney(product.priceCents)],
+          ["Price", formatMoney(product.priceCents, settings.currency)],
           ["Margin", margin === null ? "—" : `${margin}%`],
         ].map(([label, value]) => (
           <Card key={label}>
@@ -88,6 +90,7 @@ async function Product({ params }: { params: Promise<{ orgSlug: string; id: stri
               <CardContent>
                 <ProductForm
                   orgSlug={orgSlug}
+                  currency={settings.currency}
                   product={{
                     id,
                     name: product.name,

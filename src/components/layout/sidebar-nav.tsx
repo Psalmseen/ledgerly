@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BarChart3,
   Boxes,
   FileText,
   LayoutDashboard,
@@ -20,9 +19,8 @@ const items = [
   { href: "/products", label: "Products", icon: Boxes, ready: true },
   { href: "/orders", label: "Orders", icon: ShoppingCart, ready: true },
   { href: "/invoices", label: "Invoices", icon: FileText, ready: true },
-  { href: "/reports", label: "Reports", icon: BarChart3, ready: false },
   { href: "/staff", label: "Staff", icon: UserCog, ready: true },
-  { href: "/settings", label: "Settings", icon: Settings, ready: false },
+  { href: "/settings", label: "Settings", icon: Settings, ready: true },
 ];
 
 export function SidebarNav() {

@@ -1,6 +1,8 @@
 import { BarChart3, Boxes, FileText, Users } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { DemoButton } from "@/features/demo/demo-button";
+import { demoEnabled } from "@/lib/demo";
 
 const modules = [
   { icon: Users, title: "Customers", body: "Profiles, history and search." },
@@ -22,13 +24,14 @@ export default function Home() {
         <p className="text-muted-foreground max-w-2xl text-lg">
           Customers, inventory, orders, invoices and staff, built with Next.js and PostgreSQL.
         </p>
-        <div className="flex gap-3 pt-2">
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Link href="/sign-up" className={buttonVariants({ size: "lg" })}>
             Get started
           </Link>
           <Link href="/sign-in" className={buttonVariants({ size: "lg", variant: "outline" })}>
             Sign in
           </Link>
+          {demoEnabled() && <DemoButton />}
         </div>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

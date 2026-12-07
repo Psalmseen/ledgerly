@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { findMembership } from "@/features/organizations/queries";
+import { DEMO_READ_ONLY_MESSAGE, isDemoUser } from "@/lib/demo";
 import { can, type Permission } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 
@@ -29,6 +30,7 @@ export function orgAction<S extends z.ZodType, T>(
   return async (orgSlug: string, rawInput: z.input<S>): Promise<ActionResult<T>> => {
     const session = await getSession();
     if (!session) return { ok: false, error: "You need to sign in again." };
+    if (isDemoUser(session.user)) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
 
     const membership = await findMembership(session.user.id, orgSlug);
     if (!membership) return { ok: false, error: "Organization not found." };

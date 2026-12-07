@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { DEMO_READ_ONLY_MESSAGE, isDemoUser } from "@/lib/demo";
 import type { ActionResult } from "@/lib/safe-action";
 import { slugSchema } from "@/lib/slug";
 
@@ -23,6 +24,9 @@ export async function createOrganization(
     };
   }
   try {
+    // auth.api calls from the server bypass the HTTP hooks, so check the demo here too.
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (isDemoUser(session?.user)) return { ok: false, error: DEMO_READ_ONLY_MESSAGE };
     const org = await auth.api.createOrganization({
       headers: await headers(),
       body: { name: parsed.data.name, slug: parsed.data.slug },

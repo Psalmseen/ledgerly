@@ -2,12 +2,13 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { organization } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "@/env";
 import { ac, roles } from "@/lib/permissions";
+import { DEMO_READ_ONLY_MESSAGE, isDemoUser } from "@/lib/demo";
 import { slugSchema } from "@/lib/slug";
 
 const github =
@@ -15,12 +16,24 @@ const github =
     ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
     : undefined;
 
+const DEMO_ALLOWED_PATHS = new Set(["/sign-in/email", "/sign-out", "/organization/set-active"]);
+
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
   socialProviders: github,
+  hooks: {
+    // The public demo account may sign in, browse and sign out; every other
+    // auth write (profile, password, organizations, invites) is refused.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.request?.method !== "POST" || DEMO_ALLOWED_PATHS.has(ctx.path)) return;
+      const session = await getSessionFromCtx(ctx);
+      if (isDemoUser(session?.user))
+        throw new APIError("FORBIDDEN", { message: DEMO_READ_ONLY_MESSAGE });
+    }),
+  },
   plugins: [
     organization({
       ac,

@@ -88,11 +88,12 @@ export const recordPayment = orgAction(
   async ({ invoiceId, amount, method, paidOn, reference }, ctx) => {
     const result = await db.transaction(async (tx) => {
       const inv = await lockInvoice(tx, ctx, invoiceId);
+      const { invoicePrefix, currency } = await getOrgSettings(ctx.org.id, tx);
       if (inv.status !== "open")
         throw new ActionError(`This invoice is ${inv.status}; it can't take payments.`);
       const balance = inv.totalCents - inv.amountPaidCents;
       if (amount > balance) {
-        throw new ActionError(`That's more than the ${formatMoney(balance)} still owed.`);
+        throw new ActionError(`That's more than the ${formatMoney(balance, currency)} still owed.`);
       }
       const amountPaidCents = inv.amountPaidCents + amount;
       const status = amountPaidCents === inv.totalCents ? ("paid" as const) : ("open" as const);
@@ -107,14 +108,13 @@ export const recordPayment = orgAction(
         createdBy: ctx.user.id,
       });
       await tx.update(invoice).set({ amountPaidCents, status }).where(eq(invoice.id, invoiceId));
-      const { invoicePrefix } = await getOrgSettings(ctx.org.id, tx);
       await logActivity(tx, {
         organizationId: ctx.org.id,
         actorId: ctx.user.id,
         entityType: "payment",
         entityId: invoiceId,
         action: "recorded",
-        summary: `Recorded ${formatMoney(amount)} on ${formatInvoiceNumber(inv.number, invoicePrefix)}${status === "paid" ? " (paid in full)" : ""}`,
+        summary: `Recorded ${formatMoney(amount, currency)} on ${formatInvoiceNumber(inv.number, invoicePrefix)}${status === "paid" ? " (paid in full)" : ""}`,
       });
       return { status, balanceCents: inv.totalCents - amountPaidCents };
     });
