@@ -1,9 +1,6 @@
 import "server-only";
-import type { Db } from "@/db";
 import { activityLog } from "@/db/schema";
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-type Executor = Db | Tx;
+import type { Executor } from "@/lib/db-types";
 
 export type Diff = Record<string, { from: unknown; to: unknown }>;
 
