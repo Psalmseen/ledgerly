@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ledgerly
 
-## Getting Started
+A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
-First, run the development server:
+> Status: **Phase 0, Foundation.** See the roadmap below.
+
+## Stack
+
+| Layer      | Choice                                                       |
+| ---------- | ------------------------------------------------------------ |
+| Framework  | Next.js 16 (App Router), React 19, TypeScript strict         |
+| Database   | PostgreSQL 17 (Neon in production, Docker locally)           |
+| ORM        | Drizzle ORM + drizzle-kit migrations                         |
+| Auth       | Better Auth with the organization plugin (Phase 1)           |
+| UI         | Tailwind CSS v4, shadcn/ui, lucide icons                     |
+| Validation | Zod, env vars validated with `@t3-oss/env-nextjs`            |
+| Testing    | Vitest (unit, integration), Playwright (end-to-end, Phase 2) |
+| CI/CD      | GitHub Actions, Vercel                                       |
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env
+docker compose up -d        # or put a Neon connection string in .env
+pnpm db:migrate
+pnpm dev                    # http://localhost:3000, health check at /api/health
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Add shadcn/ui components as needed, for example `pnpm dlx shadcn@latest add button card`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script                            | What it does                    |
+| --------------------------------- | ------------------------------- |
+| `pnpm dev` / `build` / `start`    | Next.js                         |
+| `pnpm lint` / `typecheck`         | ESLint, `tsc --noEmit`          |
+| `pnpm format` / `format:check`    | Prettier                        |
+| `pnpm test`                       | Vitest                          |
+| `pnpm db:generate` / `db:migrate` | Create and apply SQL migrations |
+| `pnpm db:studio`                  | Browse the database             |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/           routes only (pages, layouts, route handlers)
+  features/      one folder per module: queries, actions, schemas, components
+  db/            Drizzle client and schema
+  lib/           shared helpers (money, auth, permissions)
+  components/ui  shadcn components
+drizzle/         committed SQL migrations
+tests/           unit, integration, e2e
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Roadmap
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [ ] Phase 0: Foundation (tooling, database, CI). Code done, Vercel deploy pending
+- [ ] Phase 1: Auth, organizations and roles
+- [ ] Phase 2: Customers and products
+- [ ] Phase 3: Orders, invoices and payments
+- [ ] Phase 4: Dashboard KPIs and staff
+- [ ] Phase 5: Polish, API docs and demo
