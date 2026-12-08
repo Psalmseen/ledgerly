@@ -1,5 +1,6 @@
 /** Display numbers: order #0042, invoice INV-0042. */
 export const formatOrderNumber = (n: number) => `#${String(n).padStart(4, "0")}`;
+export const formatPurchaseNumber = (n: number) => `PO-${String(n).padStart(4, "0")}`;
 export const formatInvoiceNumber = (n: number, prefix = "INV-") =>
   `${prefix}${String(n).padStart(4, "0")}`;
 

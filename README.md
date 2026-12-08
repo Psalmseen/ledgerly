@@ -1,8 +1,10 @@
 # Ledgerly
 
-A multi-tenant business management dashboard: customers, inventory, orders, invoices, payments, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
+A multi-tenant business management dashboard for small trading businesses: money in (customers, orders, invoices, payments), money out (suppliers, purchase orders, bills, expenses), inventory, profit and loss, staff roles and KPIs. Built as one Next.js App Router app (Server Components, server actions and REST route handlers) on PostgreSQL.
 
 ![Ledgerly dashboard with KPI tiles, a 12-month cash chart and top customers](docs/screenshots/dashboard-light.png)
+
+![Profit and loss: net profit per month, statement and expenses by category](docs/screenshots/profit-light.png)
 
 | Invoices in dark mode                                            | Mobile                                               |
 | ---------------------------------------------------------------- | ---------------------------------------------------- |
@@ -12,6 +14,8 @@ A multi-tenant business management dashboard: customers, inventory, orders, invo
 
 - **Multi-tenant from the start.** Every query is scoped by organization, every URL carries the org slug, and membership is checked on every page, action and API call. Tests prove one tenant can't reach another's data.
 - **Money and stock that add up.** Integer cents everywhere; confirming an order locks product rows in a fixed order so two sales can't oversell the last item; every stock change is a ledger entry.
+- **Real profit, not just sales.** A monthly profit and loss statement: revenue, cost of goods sold (frozen per sale at the weighted-average cost), gross margin, operating expenses by category and net profit.
+- **Money out as well as in.** Purchase orders restock inventory and raise the supplier's bill; rent, wages and other costs are tracked as bills with due dates, so the dashboard shows what customers owe you next to what you owe suppliers.
 - **Gap-free invoice numbers** per organization from a locked counter, with overdue and partially paid worked out at read time.
 - **Roles** (owner, admin, manager, staff) enforced in one place for pages, server actions and the REST API.
 - **Audit trail.** Every change is logged with a field-by-field diff.
@@ -46,7 +50,7 @@ Add shadcn/ui components as needed, for example `pnpm dlx shadcn@latest add butt
 
 ## Demo
 
-`pnpm db:seed` creates **Northwind Supplies** (`/demo`): four team members, 48 customers, 28 products and about a year of orders, invoices and payments, with a few overdue invoices and low-stock items so every dashboard panel has something to say. It is safe to re-run.
+`pnpm db:seed` creates **Northwind Supplies** (`/demo`): four team members, 48 customers, 28 products, 11 suppliers and about a year of orders, invoices, payments, purchase orders and running costs. The business runs at a loss for its first months and turns profitable as sales grow, with a few overdue invoices and bills and some low-stock items so every panel has something to say. It is safe to re-run.
 
 Set `DEMO_PASSWORD` and the landing page shows a **Try the demo** button that signs visitors in as the demo owner. That account is read-only: server actions and Better Auth endpoints refuse its writes, and a banner says so.
 
@@ -61,12 +65,21 @@ The overview shows cash received this month against the same point last month, m
 | Customers and orders              |  Yes  |  Yes  |   Yes   |  Yes  |
 | Products and stock                |  Yes  |  Yes  |   Yes   |  No   |
 | Invoices and payments             |  Yes  |  Yes  |   Yes   |  No   |
+| Suppliers, purchases, expenses    |  Yes  |  Yes  |   Yes   |  No   |
+| Profit and loss                   |  Yes  |  Yes  |   Yes   |  No   |
 | Invite members, change roles      |  Yes  |  Yes  |   No    |  No   |
 | Organization settings, delete org |  Yes  |  No   |   No    |  No   |
 
 Roles live in `src/lib/permissions.ts`. Every org-scoped page goes through `requireMembership()` and every mutation through `orgAction()` (`src/lib/safe-action.ts`), which check sign-in, membership of the org in the URL, role and input before running.
 
 GitHub sign-in turns on when `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Callback URL: `<BETTER_AUTH_URL>/api/auth/callback/github`.
+
+## How money goes out
+
+1. **Purchase order**: pick a supplier and the products you're restocking, with what each unit costs you.
+2. **Receive**: stock goes up (a `purchase` entry in the ledger), each product's cost moves to the weighted average of old and new stock, and the supplier's bill is raised, due in 30 days.
+3. **Expenses**: rent, wages, utilities, software, marketing and the rest are recorded as bills, already paid or due later. Pay them when they're settled; void ones entered by mistake.
+4. **Profit and loss** (accrual basis): revenue is invoiced sales before tax; cost of goods sold is what those items cost when they left stock; operating expenses are non-stock bills by date. Buying stock isn't an expense until it sells, so a big restock doesn't show up as a loss.
 
 ## How a sale flows
 
@@ -129,6 +142,7 @@ tests/           unit, integration, e2e
 - [x] Phase 3: Orders, invoices and payments
 - [x] Phase 4: Dashboard KPIs, settings and demo
 - [x] Phase 5: REST API and docs, dark mode, ⌘K search, mobile nav, error pages
+- [x] Phase 6: Suppliers, purchase orders, expenses and profit and loss
 
 ## Deploying
 

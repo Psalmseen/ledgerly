@@ -4,12 +4,16 @@ import {
   Boxes,
   FileText,
   LayoutDashboard,
+  PiggyBank,
   Plus,
+  Receipt,
   Search,
   Settings,
   ShoppingCart,
+  Truck,
   UserCog,
   Users,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -39,8 +43,54 @@ const kindGroup: Record<SearchHit["kind"], string> = {
   invoice: "Invoices",
 };
 
-function staticItems(slug: string): Item[] {
+function staticItems(slug: string, finance: boolean): Item[] {
   const b = `/${slug}`;
+  const money: Item[] = finance
+    ? [
+        {
+          id: "p-purchases",
+          group: "Go to",
+          title: "Purchases",
+          href: `${b}/purchases`,
+          icon: Warehouse,
+        },
+        {
+          id: "p-suppliers",
+          group: "Go to",
+          title: "Suppliers",
+          href: `${b}/suppliers`,
+          icon: Truck,
+        },
+        {
+          id: "p-expenses",
+          group: "Go to",
+          title: "Expenses",
+          href: `${b}/expenses`,
+          icon: Receipt,
+        },
+        {
+          id: "p-profit",
+          group: "Go to",
+          title: "Profit & loss",
+          href: `${b}/profit`,
+          icon: PiggyBank,
+        },
+        {
+          id: "n-expense",
+          group: "Create",
+          title: "Record expense",
+          href: `${b}/expenses/new`,
+          icon: Plus,
+        },
+        {
+          id: "n-purchase",
+          group: "Create",
+          title: "Order stock",
+          href: `${b}/purchases/new`,
+          icon: Plus,
+        },
+      ]
+    : [];
   return [
     { id: "p-overview", group: "Go to", title: "Overview", href: b, icon: LayoutDashboard },
     { id: "p-customers", group: "Go to", title: "Customers", href: `${b}/customers`, icon: Users },
@@ -56,6 +106,7 @@ function staticItems(slug: string): Item[] {
     },
     { id: "p-staff", group: "Go to", title: "Staff", href: `${b}/staff`, icon: UserCog },
     { id: "p-settings", group: "Go to", title: "Settings", href: `${b}/settings`, icon: Settings },
+    ...money.filter((i) => i.group === "Go to"),
     {
       id: "n-customer",
       group: "Create",
@@ -71,11 +122,12 @@ function staticItems(slug: string): Item[] {
       icon: Plus,
     },
     { id: "n-order", group: "Create", title: "New order", href: `${b}/orders/new`, icon: Plus },
+    ...money.filter((i) => i.group === "Create"),
   ];
 }
 
 /** ⌘K / Ctrl+K: jump to a page or find a customer, product, order or invoice. */
-export function CommandMenu({ orgSlug }: { orgSlug: string }) {
+export function CommandMenu({ orgSlug, finance = false }: { orgSlug: string; finance?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -122,7 +174,9 @@ export function CommandMenu({ orgSlug }: { orgSlug: string }) {
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pages = staticItems(orgSlug).filter((i) => !q || i.title.toLowerCase().includes(q));
+    const pages = staticItems(orgSlug, finance).filter(
+      (i) => !q || i.title.toLowerCase().includes(q),
+    );
     const found: Item[] = q
       ? hits.map((h) => ({
           id: `${h.kind}-${h.id}`,
@@ -134,7 +188,7 @@ export function CommandMenu({ orgSlug }: { orgSlug: string }) {
         }))
       : [];
     return [...found, ...pages];
-  }, [query, hits, orgSlug]);
+  }, [query, hits, orgSlug, finance]);
 
   const close = () => {
     setOpen(false);

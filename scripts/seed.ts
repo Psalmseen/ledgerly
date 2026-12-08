@@ -15,6 +15,7 @@ import * as schema from "../src/db/schema";
 const {
   account,
   activityLog,
+  bill,
   customer,
   invoice,
   member,
@@ -24,8 +25,11 @@ const {
   orgCounter,
   payment,
   product,
+  purchaseItem,
+  purchaseOrder,
   salesOrder,
   stockMovement,
+  supplier,
   user,
 } = schema;
 
@@ -84,6 +88,36 @@ const catalogue: [string, string, number, number][] = [
   ["Hot chocolate 1kg", "CHO-HOT-1K", 23, 10],
   ["Chai concentrate 1L", "TEA-CHAI-1L", 18, 8],
 ];
+
+// Who we buy each product line from, by SKU prefix.
+const stockSuppliers: { name: string; contact: string; prefixes: string[] }[] = [
+  {
+    name: "Bean & Leaf Traders",
+    contact: "Tomás Ferreira",
+    prefixes: ["COF", "TEA", "CHO", "SUG"],
+  },
+  {
+    name: "PackRight Packaging",
+    contact: "Lena Vogel",
+    prefixes: ["CUP", "LID", "STR", "NAP", "JAR"],
+  },
+  {
+    name: "OfficeHub Wholesale",
+    contact: "Grace Mensah",
+    prefixes: ["PAP", "PEN", "NOT", "DSK", "MRK"],
+  },
+  { name: "CleanCo Distributors", contact: "Ravi Patel", prefixes: ["CLN"] },
+  { name: "HomeGoods Direct", contact: "Sofia Laine", prefixes: ["APP", "MUG", "MLK"] },
+];
+// Running costs: [supplier, category, description, monthly amount in cents or null for ad hoc]
+const serviceSuppliers = {
+  rent: "Landmark Properties",
+  utilities: "City Power & Water",
+  software: "Cloudly Software",
+  shipping: "SwiftShip Couriers",
+  marketing: "Brightside Marketing",
+  professional: "Okoye & Partners Accountants",
+} as const;
 
 async function reset() {
   const old = await db
@@ -209,35 +243,6 @@ async function main() {
     createdAt: yearAgo,
     updatedAt: yearAgo,
   }));
-  const stock = new Map(products.map((p) => [p.id, 0]));
-  const movements: (typeof stockMovement.$inferInsert)[] = [];
-  const addStock = (
-    productId: string,
-    qty: number,
-    reason: "initial" | "restock",
-    when: Date,
-    note?: string,
-  ) => {
-    stock.set(productId, stock.get(productId)! + qty);
-    movements.push({
-      id: id(),
-      organizationId: orgId,
-      productId,
-      qtyDelta: qty,
-      reason,
-      note,
-      createdBy: team[2].id,
-      createdAt: when,
-    });
-  };
-  for (const p of products)
-    addStock(p.id, faker.number.int({ min: 60, max: 140 }), "initial", yearAgo);
-
-  // Orders: ~25/month a year ago growing to ~60/month now
-  const orders: (typeof salesOrder.$inferInsert)[] = [];
-  const items: (typeof orderItem.$inferInsert)[] = [];
-  const invoices: (typeof invoice.$inferInsert)[] = [];
-  const payments: (typeof payment.$inferInsert)[] = [];
   const logs: (typeof activityLog.$inferInsert)[] = [];
   let orderNo = 0;
   let invoiceNo = 0;
@@ -259,9 +264,205 @@ async function main() {
       summary,
       createdAt: when,
     });
+  const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+  const stock = new Map(products.map((p) => [p.id, 0]));
+  const cost = new Map(products.map((p) => [p.id, p.costCents]));
+  const movements: (typeof stockMovement.$inferInsert)[] = [];
+  const addStock = (
+    productId: string,
+    qty: number,
+    reason: "initial" | "purchase",
+    when: Date,
+    note?: string,
+    purchaseOrderId?: string,
+  ) => {
+    stock.set(productId, stock.get(productId)! + qty);
+    movements.push({
+      id: id(),
+      organizationId: orgId,
+      productId,
+      qtyDelta: qty,
+      reason,
+      note,
+      purchaseOrderId,
+      createdBy: team[2].id,
+      createdAt: when,
+    });
+  };
+
+  // Suppliers
+  const suppliers = [
+    ...stockSuppliers.map((s) => ({ name: s.name, contactName: s.contact })),
+    ...Object.values(serviceSuppliers).map((name) => ({ name, contactName: null })),
+  ].map((s) => ({
+    id: id(),
+    organizationId: orgId,
+    ...s,
+    email: `accounts@${s.name.toLowerCase().replace(/[^a-z]+/g, "")}.example`,
+    phone: faker.phone.number({ style: "international" }),
+    createdAt: yearAgo,
+    updatedAt: yearAgo,
+  }));
+  const supplierByName = new Map(suppliers.map((s) => [s.name, s]));
+  const supplierFor = (sku: string) =>
+    supplierByName.get(stockSuppliers.find((s) => s.prefixes.includes(sku.split("-")[0]))!.name)!;
+
+  const purchases: (typeof purchaseOrder.$inferInsert)[] = [];
+  const purchaseItems: (typeof purchaseItem.$inferInsert)[] = [];
+  const bills: (typeof bill.$inferInsert)[] = [];
+  let purchaseNo = 0;
+  const fmtPo = (n: number) => `PO-${String(n).padStart(4, "0")}`;
+
+  /** A bill, paid on a realistic schedule unless it's too recent. */
+  const addBill = (b: {
+    supplierId: string | null;
+    purchaseOrderId?: string;
+    category: (typeof schema.expenseCategory.enumValues)[number];
+    description: string;
+    amountCents: number;
+    incurredAt: Date;
+    termsDays: number;
+    payAfterDays: number | null;
+    method?: "bank_transfer" | "card" | "cash";
+  }) => {
+    const dueAt = new Date(b.incurredAt.getTime() + b.termsDays * DAY);
+    const paidAt =
+      b.payAfterDays === null ? null : new Date(b.incurredAt.getTime() + b.payAfterDays * DAY);
+    const paid = paidAt !== null && paidAt <= now;
+    const billId = id();
+    bills.push({
+      id: billId,
+      organizationId: orgId,
+      supplierId: b.supplierId,
+      purchaseOrderId: b.purchaseOrderId,
+      category: b.category,
+      description: b.description,
+      amountCents: b.amountCents,
+      incurredAt: b.incurredAt,
+      dueAt,
+      status: paid ? "paid" : "unpaid",
+      paidAt: paid ? paidAt : null,
+      paidMethod: paid ? (b.method ?? "bank_transfer") : null,
+      createdBy: team[1].id,
+      createdAt: b.incurredAt,
+      updatedAt: paid ? paidAt! : b.incurredAt,
+    });
+    if (paid)
+      log(
+        "bill",
+        billId,
+        "paid",
+        `Paid ${usd(b.amountCents)} for ${b.description}`,
+        paidAt!,
+        team[1].id,
+      );
+  };
+
+  /** Orders stock from each supplier whose products are low; received `leadDays` later. */
+  const restock = (day: Date, leadDays: number, receive: boolean) => {
+    const low = products.filter((p) => stock.get(p.id)! < 70);
+    const bySupplier = new Map<string, typeof products>();
+    for (const p of low) {
+      const sup = supplierFor(p.sku);
+      bySupplier.set(sup.id, [...(bySupplier.get(sup.id) ?? []), p]);
+    }
+    for (const [supplierId, ps] of bySupplier) {
+      const poId = id();
+      const number = ++purchaseNo;
+      const orderedAt = at(new Date(day.getTime() - leadDays * DAY), 10);
+      const receivedAt = at(day, 9);
+      const lines = ps.map((p) => {
+        const quantity = faker.number.int({ min: 40, max: 90 });
+        // Supplier prices drift a little from the list cost.
+        const unitCostCents = Math.round(
+          p.costCents * faker.number.float({ min: 0.94, max: 1.08 }),
+        );
+        return {
+          id: id(),
+          purchaseOrderId: poId,
+          productId: p.id,
+          productName: p.name,
+          sku: p.sku,
+          quantity,
+          unitCostCents,
+          lineTotalCents: quantity * unitCostCents,
+        };
+      });
+      const total = lines.reduce((s, l) => s + l.lineTotalCents, 0);
+      purchases.push({
+        id: poId,
+        organizationId: orgId,
+        number,
+        supplierId,
+        status: receive ? "received" : "ordered",
+        totalCents: total,
+        expectedAt: receive ? null : new Date(day.getTime() + 3 * DAY),
+        receivedAt: receive ? receivedAt : null,
+        createdBy: team[2].id,
+        createdAt: orderedAt,
+        updatedAt: receive ? receivedAt : orderedAt,
+      });
+      purchaseItems.push(...lines);
+      const supName = suppliers.find((s) => s.id === supplierId)!.name;
+      log(
+        "purchase",
+        poId,
+        "created",
+        `Ordered ${fmtPo(number)} from ${supName}`,
+        orderedAt,
+        team[2].id,
+      );
+      if (!receive) continue;
+      for (const l of lines) {
+        const have = Math.max(0, stock.get(l.productId)!);
+        cost.set(
+          l.productId,
+          Math.round(
+            (have * cost.get(l.productId)! + l.quantity * l.unitCostCents) / (have + l.quantity),
+          ),
+        );
+        addStock(
+          l.productId,
+          l.quantity,
+          "purchase",
+          receivedAt,
+          `Received ${fmtPo(number)}`,
+          poId,
+        );
+      }
+      log(
+        "purchase",
+        poId,
+        "received",
+        `Received ${fmtPo(number)} into stock`,
+        receivedAt,
+        team[2].id,
+      );
+      const late = faker.number.float() < 0.1;
+      addBill({
+        supplierId,
+        purchaseOrderId: poId,
+        category: "inventory",
+        description: `Stock from ${fmtPo(number)}`,
+        amountCents: total,
+        incurredAt: receivedAt,
+        termsDays: 30,
+        payAfterDays: late
+          ? faker.number.int({ min: 35, max: 45 })
+          : faker.number.int({ min: 18, max: 29 }),
+      });
+    }
+  };
+  for (const p of products)
+    addStock(p.id, faker.number.int({ min: 60, max: 140 }), "initial", yearAgo);
+
+  // Orders: ~25/month a year ago growing to ~60/month now
+  const orders: (typeof salesOrder.$inferInsert)[] = [];
+  const items: (typeof orderItem.$inferInsert)[] = [];
+  const invoices: (typeof invoice.$inferInsert)[] = [];
+  const payments: (typeof payment.$inferInsert)[] = [];
   const fmtOrder = (n: number) => `#${String(n).padStart(4, "0")}`;
   const fmtInv = (n: number) => `NW-${String(n).padStart(4, "0")}`;
-  const usd = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
   for (let daysAgo = 365; daysAgo >= 0; daysAgo--) {
     const day = new Date(now.getTime() - daysAgo * DAY);
@@ -271,18 +472,105 @@ async function main() {
     const seasonal = [11, 0].includes(day.getUTCMonth()) ? 1.3 : 1;
     const count = faker.number.int({ min: 0, max: Math.round(growth * seasonal * 3) });
 
-    // Monthly restock on the 1st working day, plus top-ups when low
-    if (day.getUTCDate() <= 2 && daysAgo > 3) {
-      for (const p of products) {
-        if (stock.get(p.id)! < 70)
-          addStock(
-            p.id,
-            faker.number.int({ min: 40, max: 90 }),
-            "restock",
-            at(day, 9),
-            `PO-${faker.number.int({ min: 1000, max: 9999 })}`,
-          );
+    // Monthly restock: purchase orders placed a few days earlier arrive on the 1st/2nd.
+    if (day.getUTCDate() <= 2 && daysAgo > 3)
+      restock(day, faker.number.int({ min: 3, max: 6 }), true);
+
+    // Running costs, recorded on their usual days.
+    const date = day.getUTCDate();
+    const month = day.toLocaleDateString("en-GB", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    const monthsIn = Math.floor((365 - daysAgo) / 30.4);
+    // The Nth of the month, or the Monday after when it falls on a Sunday.
+    const onDay = (n: number) => date === n || (date === n + 1 && weekday === 1);
+    if (onDay(1)) {
+      {
+        addBill({
+          supplierId: supplierByName.get(serviceSuppliers.rent)!.id,
+          category: "rent",
+          description: `Rent, ${month}`,
+          amountCents: 90_000,
+          incurredAt: at(day, 9),
+          termsDays: 0,
+          payAfterDays: 0,
+        });
+        addBill({
+          supplierId: supplierByName.get(serviceSuppliers.software)!.id,
+          category: "software",
+          description: `Software subscriptions, ${month}`,
+          amountCents: monthsIn >= 6 ? 14_900 : 9_900,
+          incurredAt: at(day, 7),
+          termsDays: 0,
+          payAfterDays: 0,
+          method: "card",
+        });
       }
+    }
+    if (onDay(27)) {
+      // Two part-timers at first; a third joins half-way through the year.
+      addBill({
+        supplierId: null,
+        category: "payroll",
+        description: `Wages, ${month}`,
+        amountCents: monthsIn >= 6 ? 280_000 : 180_000,
+        incurredAt: at(day, 16),
+        termsDays: 0,
+        payAfterDays: 0,
+      });
+      addBill({
+        supplierId: supplierByName.get(serviceSuppliers.shipping)!.id,
+        category: "shipping",
+        description: `Courier deliveries, ${month}`,
+        amountCents: Math.round(
+          faker.number.int({ min: 90, max: 120 }) * (0.8 + (monthsIn / 12) * 1.4) * 100,
+        ),
+        incurredAt: at(day, 17),
+        termsDays: 14,
+        payAfterDays: faker.number.int({ min: 6, max: 13 }),
+      });
+    }
+    if (onDay(12)) {
+      addBill({
+        supplierId: supplierByName.get(serviceSuppliers.utilities)!.id,
+        category: "utilities",
+        description: `Electricity and water, ${month}`,
+        amountCents:
+          faker.number.int({ min: 160, max: 260 }) * 100 + faker.number.int({ min: 0, max: 99 }),
+        incurredAt: at(day, 11),
+        termsDays: 14,
+        // One bill slips past its due date and is still unpaid.
+        payAfterDays: daysAgo < 30 && daysAgo > 14 ? null : faker.number.int({ min: 5, max: 13 }),
+      });
+    }
+    if (onDay(18) && faker.number.float() < 0.7) {
+      addBill({
+        supplierId: supplierByName.get(serviceSuppliers.marketing)!.id,
+        category: "marketing",
+        description: pick([
+          "Social ads campaign",
+          "Trade fair stand",
+          "Flyers and print",
+          "Newsletter design",
+        ]),
+        amountCents: faker.number.int({ min: 15, max: 70 }) * 1000,
+        incurredAt: at(day, 14),
+        termsDays: 21,
+        payAfterDays: faker.number.int({ min: 10, max: 20 }),
+      });
+    }
+    if (onDay(20) && [0, 3, 6, 9].includes(day.getUTCMonth())) {
+      addBill({
+        supplierId: supplierByName.get(serviceSuppliers.professional)!.id,
+        category: "professional",
+        description: `Bookkeeping and tax filing, Q${Math.floor(day.getUTCMonth() / 3) + 1}`,
+        amountCents: 45_000,
+        incurredAt: at(day, 15),
+        termsDays: 30,
+        payAfterDays: faker.number.int({ min: 12, max: 25 }),
+      });
     }
 
     for (let k = 0; k < count; k++) {
@@ -347,7 +635,14 @@ async function main() {
         createdAt: created,
         updatedAt: fulfilledAt ?? confirmedAt ?? created,
       });
-      items.push(...lines.map((l) => ({ id: id(), orderId, ...l })));
+      items.push(
+        ...lines.map((l) => ({
+          id: id(),
+          orderId,
+          ...l,
+          unitCostCents: confirmedAt ? cost.get(l.productId)! : 0,
+        })),
+      );
       log(
         "order",
         orderId,
@@ -500,6 +795,8 @@ async function main() {
     }
   }
 
+  for (const p of products) p.costCents = cost.get(p.id)!;
+
   // Leave a handful of products low or out of stock so the dashboard has something to flag.
   for (const p of products.slice(-4)) {
     const s = stock.get(p.id)!;
@@ -520,12 +817,24 @@ async function main() {
   }
   for (const p of products) p.stockQty = stock.get(p.id)!;
 
+  // Two of the low products are already on order with their supplier.
+  {
+    const saved = new Map(stock);
+    for (const p of products) if (!products.slice(-4, -2).includes(p)) stock.set(p.id, 999);
+    restock(new Date(now.getTime() - DAY), 1, false);
+    for (const [k, v] of saved) stock.set(k, v);
+  }
+
   // Write everything in dependency order, in chunks.
   const chunk = async <T>(rows: T[], insert: (part: T[]) => Promise<unknown>) => {
     for (let i = 0; i < rows.length; i += 500) await insert(rows.slice(i, i + 500));
   };
   await db.transaction(async (tx) => {
     await tx.insert(product).values(products);
+    await tx.insert(supplier).values(suppliers);
+    await chunk(purchases, (part) => tx.insert(purchaseOrder).values(part));
+    await chunk(purchaseItems, (part) => tx.insert(purchaseItem).values(part));
+    await chunk(bills, (part) => tx.insert(bill).values(part));
     await chunk(orders, (part) => tx.insert(salesOrder).values(part));
     await chunk(items, (part) => tx.insert(orderItem).values(part));
     await chunk(movements, (part) => tx.insert(stockMovement).values(part));
@@ -535,12 +844,14 @@ async function main() {
     await tx.insert(orgCounter).values([
       { organizationId: orgId, kind: "order", value: orderNo },
       { organizationId: orgId, kind: "invoice", value: invoiceNo },
+      { organizationId: orgId, kind: "purchase", value: purchaseNo },
     ]);
   });
 
   console.log(
     `Seeded "${DEMO_SLUG}": ${customers.length} customers, ${products.length} products, ${orders.length} orders, ` +
-      `${invoices.length} invoices, ${payments.length} payments. Sign in as ${DEMO_EMAIL}.`,
+      `${invoices.length} invoices, ${payments.length} payments, ${purchases.length} purchase orders, ` +
+      `${bills.length} bills (${bills.filter((b) => b.status === "unpaid").length} unpaid). Sign in as ${DEMO_EMAIL}.`,
   );
 }
 

@@ -15,6 +15,10 @@ export const statements = {
   invoice: ["create", "void"],
   payment: ["create"],
   settings: ["update"],
+  supplier: ["create", "update", "archive"],
+  purchase: ["create", "receive", "cancel"],
+  bill: ["create", "pay", "void"],
+  finance: ["read"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -25,15 +29,23 @@ const sales = {
 } as const;
 const catalog = { product: ["create", "update", "archive"], stock: ["adjust"] } as const;
 const billing = { invoice: ["create", "void"], payment: ["create"] } as const;
+/** Money going out, suppliers and profit: managers and up. */
+const finance = {
+  supplier: ["create", "update", "archive"],
+  purchase: ["create", "receive", "cancel"],
+  bill: ["create", "pay", "void"],
+  finance: ["read"],
+} as const;
 
 export const staff = ac.newRole({ ...sales });
 
-export const manager = ac.newRole({ ...sales, ...catalog, ...billing });
+export const manager = ac.newRole({ ...sales, ...catalog, ...billing, ...finance });
 
 export const admin = ac.newRole({
   ...sales,
   ...catalog,
   ...billing,
+  ...finance,
   member: ["create", "update", "delete"],
   invitation: ["create", "cancel"],
 });
@@ -42,6 +54,7 @@ export const owner = ac.newRole({
   ...sales,
   ...catalog,
   ...billing,
+  ...finance,
   member: ["create", "update", "delete"],
   invitation: ["create", "cancel"],
   organization: ["update", "delete"],

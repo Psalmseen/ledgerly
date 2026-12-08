@@ -17,3 +17,17 @@ export function compactMoney(cents: number, currency = "USD") {
     maximumFractionDigits: 1,
   }).format(cents / 100);
 }
+
+/** Ticks spanning negative and positive values with one shared step, including 0. */
+export function signedTicks(min: number, max: number, target = 4): number[] {
+  const span = Math.max(max, 0) - Math.min(min, 0);
+  if (span <= 0) return [0, 1];
+  const base = niceTicks(span, target);
+  const step = base[1] - base[0];
+  const lo = Math.floor(Math.min(min, 0) / step) * step;
+  const hi = Math.ceil(Math.max(max, 0) / step) * step;
+  return Array.from(
+    { length: Math.round((hi - lo) / step) + 1 },
+    (_, i) => +(lo + i * step).toFixed(10),
+  );
+}
