@@ -29,6 +29,13 @@
       "when": 1796672729327,
       "tag": "0003_orders_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796688246924,
+      "tag": "0004_expenses_purchasing",
+      "breakpoints": true
     }
   ]
 }

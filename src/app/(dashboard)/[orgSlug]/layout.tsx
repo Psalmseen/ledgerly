@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { listUserOrganizations } from "@/features/organizations/queries";
 import { isDemoUser } from "@/lib/demo";
+import { can } from "@/lib/permissions";
 import { requireMembership } from "@/lib/session";
 
 /** Checks membership before anything org-scoped renders, then draws the chrome. */
@@ -21,6 +22,7 @@ async function OrgShell({
   const { orgSlug } = await params;
   const { user, role } = await requireMembership(orgSlug);
   const orgs = await listUserOrganizations(user.id);
+  const finance = can(role, { finance: ["read"] });
 
   return (
     <div className="flex min-h-screen w-full">
@@ -29,12 +31,12 @@ async function OrgShell({
           Ledgerly
         </Link>
         <OrgSwitcher current={orgSlug} orgs={orgs} />
-        <SidebarNav />
+        <SidebarNav finance={finance} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center gap-2 border-b px-4 md:px-6">
-          <MobileNav orgSlug={orgSlug} orgs={orgs} />
-          <CommandMenu orgSlug={orgSlug} />
+          <MobileNav orgSlug={orgSlug} orgs={orgs} finance={finance} />
+          <CommandMenu orgSlug={orgSlug} finance={finance} />
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle />
             <UserMenu name={user.name} role={role} />

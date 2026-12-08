@@ -51,3 +51,24 @@ test("demo: Cmd+K search, dark mode and the mobile menu", async ({ page }) => {
   expect(api.status()).toBe(200);
   expect((await api.json()).meta.total).toBeGreaterThan(0);
 });
+
+test("demo: money out and profit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /demo/i }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByText(/Net (profit|loss) this month/)).toBeVisible();
+
+  await page.getByRole("link", { name: "Profit & loss" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { name: "Profit and loss statement" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Cost of goods sold" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Expenses" }).filter({ visible: true }).click();
+  await expect(page.getByText("To pay", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Overdue" }).click();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+
+  await page.getByRole("link", { name: "Purchases" }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: "On order" }).click();
+  await page.locator("tbody a").first().click();
+  await expect(page.getByRole("button", { name: "Mark received" })).toBeVisible();
+});

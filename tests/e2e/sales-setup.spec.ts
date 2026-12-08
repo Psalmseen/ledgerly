@@ -33,7 +33,7 @@ test("owner sets up a business, adds a customer and a product, and adjusts stock
   await expect(page.getByRole("heading", { name: "E2E Shop" })).toBeVisible();
 
   // Customer
-  await page.getByRole("link", { name: "Customers" }).click();
+  await page.getByRole("link", { name: "Customers", exact: true }).click();
   await page.getByRole("link", { name: "New customer" }).click();
   await field("Name").fill("Ada Lovelace");
   await field("Email").fill("ada@example.com");

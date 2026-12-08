@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { organization, user } from "./auth";
 import { timestamps } from "./columns";
+import { purchaseOrder } from "./purchasing";
 import { salesOrder } from "./sales";
 
 const id = () =>
@@ -92,6 +93,7 @@ export const stockReason = pgEnum("stock_reason", [
   "sale",
   "return",
   "cancellation",
+  "purchase",
 ]);
 
 /** Append-only ledger; product.stock_qty is updated in the same transaction. */
@@ -107,6 +109,7 @@ export const stockMovement = pgTable(
     reason: stockReason().notNull(),
     note: text(),
     orderId: text().references((): AnyPgColumn => salesOrder.id),
+    purchaseOrderId: text().references((): AnyPgColumn => purchaseOrder.id),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamps.createdAt,
   },

@@ -8,7 +8,11 @@ import type { Tx } from "@/lib/db-types";
  * caller's transaction: the upsert row-locks the counter, so concurrent
  * callers queue up and a rolled-back transaction leaves no gap.
  */
-export async function nextNumber(tx: Tx, organizationId: string, kind: "order" | "invoice") {
+export async function nextNumber(
+  tx: Tx,
+  organizationId: string,
+  kind: "order" | "invoice" | "purchase",
+) {
   const [row] = await tx
     .insert(orgCounter)
     .values({ organizationId, kind, value: 1 })

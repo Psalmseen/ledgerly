@@ -43,7 +43,7 @@ export const organizationSettings = pgTable(
   ],
 );
 
-/** Gap-free running numbers per organization (orders, invoices). */
+/** Gap-free running numbers per organization (orders, invoices, purchases). */
 export const orgCounter = pgTable(
   "org_counter",
   {
@@ -106,6 +106,8 @@ export const orderItem = pgTable(
     quantity: integer().notNull(),
     unitPriceCents: integer().notNull(),
     lineTotalCents: integer().notNull(),
+    // Product cost when the order was confirmed, for cost of goods sold.
+    unitCostCents: integer().notNull().default(0),
   },
   (t) => [
     index("order_item_order_idx").on(t.orderId),

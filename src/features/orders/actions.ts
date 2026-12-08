@@ -121,7 +121,12 @@ export const confirmOrder = orgAction(
 
       const items = await tx.select().from(orderItem).where(eq(orderItem.orderId, orderId));
       const stock = await tx
-        .select({ id: product.id, stockQty: product.stockQty, name: product.name })
+        .select({
+          id: product.id,
+          stockQty: product.stockQty,
+          name: product.name,
+          costCents: product.costCents,
+        })
         .from(product)
         .where(
           inArray(
@@ -149,6 +154,11 @@ export const confirmOrder = orgAction(
           .update(product)
           .set({ stockQty: sql`${product.stockQty} - ${item.quantity}` })
           .where(eq(product.id, item.productId));
+        // Freeze the cost at the moment stock leaves, for cost of goods sold.
+        await tx
+          .update(orderItem)
+          .set({ unitCostCents: stockById.get(item.productId)!.costCents })
+          .where(eq(orderItem.id, item.id));
       }
       await tx.insert(stockMovement).values(
         items.map((i) => ({

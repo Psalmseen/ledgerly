@@ -25,6 +25,7 @@
   --ring: oklch(0.708 0 0);
   --chart-1: #257de0;
   --chart-grid: #e8e8e8;
+  --chart-neg: #ec4647;
 }
 
 .dark {
@@ -49,6 +50,7 @@
   --ring: oklch(0.556 0 0);
   --chart-1: #338ced;
   --chart-grid: #2e2e2e;
+  --chart-neg: #eb6263;
 }
 
 @theme inline {
@@ -78,6 +80,7 @@
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-grid: var(--chart-grid);
+  --color-chart-neg: var(--chart-neg);
 }
 
 @layer base {

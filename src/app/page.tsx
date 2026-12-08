@@ -1,14 +1,14 @@
-import { BarChart3, Boxes, FileText, Users } from "lucide-react";
+import { Boxes, FileText, PiggyBank, Receipt } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { DemoButton } from "@/features/demo/demo-button";
 import { demoEnabled } from "@/lib/demo";
 
 const modules = [
-  { icon: Users, title: "Customers", body: "Profiles, history and search." },
-  { icon: Boxes, title: "Inventory", body: "Products, stock and low-stock alerts." },
-  { icon: FileText, title: "Invoices", body: "Orders to invoices to payments." },
-  { icon: BarChart3, title: "Insights", body: "Revenue and KPIs at a glance." },
+  { icon: FileText, title: "Sales", body: "Customers, orders, invoices and payments." },
+  { icon: Boxes, title: "Inventory", body: "Stock, purchase orders and suppliers." },
+  { icon: Receipt, title: "Expenses", body: "Bills, running costs and what you owe." },
+  { icon: PiggyBank, title: "Profit", body: "Monthly profit and loss, margins and KPIs." },
 ];
 
 export default function Home() {
@@ -22,7 +22,7 @@ export default function Home() {
           Run your small business from one dashboard.
         </h1>
         <p className="text-muted-foreground max-w-2xl text-lg">
-          Customers, inventory, orders, invoices and staff, built with Next.js and PostgreSQL.
+          Sales, stock, expenses and profit for a small business, built with Next.js and PostgreSQL.
         </p>
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Link href="/sign-up" className={buttonVariants({ size: "lg" })}>

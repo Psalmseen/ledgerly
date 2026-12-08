@@ -25,7 +25,17 @@ export async function logActivity(
   entry: {
     organizationId: string;
     actorId: string;
-    entityType: "customer" | "product" | "stock" | "order" | "invoice" | "payment" | "settings";
+    entityType:
+      | "customer"
+      | "product"
+      | "stock"
+      | "order"
+      | "invoice"
+      | "payment"
+      | "settings"
+      | "supplier"
+      | "purchase"
+      | "bill";
     entityId: string;
     action: string;
     summary: string;
